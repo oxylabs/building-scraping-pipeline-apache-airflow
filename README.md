@@ -10,7 +10,10 @@
   <a href="https://www.youtube.com/@oxylabs"><img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F_YouTube-FF0000?style=for-the-badge" alt="YouTube"></a>
 </p>
 
-Using Oxylabs E-Commerce Scraper API (a part of Web Scraper API) has a wide variety of tools depending on your project and scraping goals. 
+Oxylabs Web Scraper API offers a range of delivery methods, and which one suits you depends on your project and scraping goals.
+
+> **About this guide:** Web Scraper API is currently available to existing customers only — the documentation now lists it as *Web Scraper API (Classic)*. It is kept for customers who already use Web Scraper API. If you are new to Oxylabs, use [Web API](https://oxylabs.io/products/web-api?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877) and the [Web API documentation](https://developers.oxylabs.io/products/web-api?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877) instead.
+
 
 Also, we recommend using the Push-Pull approach – it’s known as the most reliable data delivery method out there. 
 
@@ -19,6 +22,26 @@ To use this approach effectively, you have to:
 1. Submit a URL of a website you want to scrape
 2. Check whether the URL has been scraped
 3. Fetch the content
+
+- [What is a scraping pipeline, and why Airflow?](#what-is-a-scraping-pipeline-and-why-airflow)
+- [Practical use cases](#practical-use-cases)
+- [Why choose Oxylabs?](#why-choose-oxylabs)
+- [FAQ](#faq)
+- [Learn more](#learn-more)
+- [Contacts](#contacts)
+
+## What is a scraping pipeline, and why Airflow?
+
+A scraping pipeline is what a scraping script becomes once it has to run unattended: submit the
+work, wait for it, collect the results, store them, and do something sensible when any of those
+steps fails. Written as one long script, that logic turns into nested retries and sleeps that are
+hard to reason about and harder to resume.
+
+Apache Airflow exists for exactly this shape of problem. A workflow is declared as a DAG — tasks
+with dependencies between them — and Airflow handles scheduling, retries, and restarting from the
+step that failed rather than from the beginning. Paired with the Push-Pull delivery method, where
+a job is submitted first and collected once it is ready, each stage becomes its own task with its
+own retry policy.
 
 Let's start by building a class that will serve as a wrapper for the API.
 
@@ -721,7 +744,7 @@ The main player here is the `is_midnight` function, that checks whether the curr
 ## Combining all tasks
 You might be curious whether combining all our tasks into a single workflow is possible. Luckily, it is – let’s look at how it’s done. 
 
-Again, by using `ShortCircuitOperator` we’re able to circumvent the task limitations.
+Again, by using `ShortCircuitOperator` we’re able to work around the task limitations.
 
 ```python
 from datetime import timedelta
@@ -805,3 +828,58 @@ The implementation of the new tasks depends on a special variable called `prev_s
 Here's how our final workflow looks like:
 
 ![](https://images.prismic.io/oxylabs-sm/77ffacd1-6175-42f5-b1da-7076000bdbe2_9.png?auto=compress,format&fm=webp&dpr=2&q=50)
+
+## Practical use cases
+
+| Use case | What it shows |
+| --- | --- |
+| API wrapper | A small Python class around the submit, check and fetch calls |
+| Push-Pull delivery | Jobs submitted, polled for completion and collected when ready |
+| A first DAG | One Airflow DAG defined, scheduled and visible in the UI |
+| Multiple tasks | Work split into separate tasks with dependencies between them |
+| Conditional steps | `ShortCircuitOperator` stopping a branch when there is nothing to do |
+| The full pipeline | Submit, wait, pull and store combined into one scheduled workflow |
+
+## Why choose Oxylabs?
+
+- **Access handled for you:** JavaScript rendering, proxy rotation and traffic challenges are the service's problem, not your code's.
+- **Built for scale:** the same infrastructure behind millions of daily requests, with a 195+ country proxy pool underneath.
+- **Output you can use:** Markdown, HTML, structured JSON or a screenshot, chosen per request.
+- **Pay for results, not attempts:** you are charged for successfully delivered results — see [pricing](https://oxylabs.io/products/web-api/scrape/pricing?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877).
+- **Support around the clock:** 24/7 support, trusted by 15,000+ clients globally.
+
+To evaluate our products before purchasing, you may request a free trial by submitting an inquiry. Free trials are subject to approval and involve no upfront commitment.
+
+## FAQ
+
+### What is the Push-Pull approach?
+
+Three steps instead of one blocking call: submit the URL, check whether the job is finished, then fetch the content. Because nothing is held open while the page is being collected, it survives slow targets and restarts far better than a synchronous request.
+
+### Why not just use `cron`?
+
+`cron` starts a script at a time; it does not know about dependencies between steps, does not retry a single failed stage, and gives you no view of what ran. Airflow does all three, which is what makes a multi-step pipeline maintainable.
+
+### What does `ShortCircuitOperator` do here?
+
+It evaluates a condition and skips everything downstream when the answer is false — for example, when a job is not finished yet, so there is nothing to pull. That keeps the branch from running pointlessly rather than failing.
+
+### Do I need Docker to run Airflow?
+
+No, but the official Docker Compose setup is the fastest route and is what this guide uses. The only change required is exposing the `src` folder as a volume so the DAG can import the code.
+
+### How do I store the results?
+
+Whatever the final task writes to — a file, object storage or a database. Keep that step separate from the fetching step, so a storage failure can be retried without collecting everything again.
+
+## Learn more
+
+- [Web API](https://oxylabs.io/products/web-api?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877) — managed fetching, rendering and parsing, and its [documentation](https://developers.oxylabs.io/products/web-api?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877)
+- [Web Scraper API documentation](https://developers.oxylabs.io/products/web-scraper-api?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877) — including the Push-Pull delivery method
+- [Apache Airflow documentation](https://airflow.apache.org/docs/) — DAGs, operators and scheduling
+- [Pricing](https://oxylabs.io/products/web-api/scrape/pricing?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877)
+- [Web scraping tutorials](https://github.com/oxylabs/web-scraping-tutorials) — the full index of Oxylabs tutorial repositories
+
+## Contacts
+
+If you have questions or need support, reach out at [support@oxylabs.io](mailto:support@oxylabs.io), through live chat on the [Oxylabs Dashboard](https://dashboard.oxylabs.io/?utm_source=github&utm_medium=referral&utm_content=building-scraping-pipeline-apache-airflow&groupid=877), or join our [Discord community](https://discord.gg/Pds3gBmKMH). You can also watch on [YouTube](https://www.youtube.com/@oxylabs) and follow Oxylabs on [GitHub](https://github.com/oxylabs). For enterprise inquiries, contact your dedicated account manager.
